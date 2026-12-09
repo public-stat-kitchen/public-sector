@@ -35,6 +35,7 @@ cat = client.catalog()                      # 常備の系列（title_ja・unit�
 client.search("government debt")            # 取得元の指標を探す（in_catalog=True なら常備）
 print(client.describe("wb.GC.DOD.TOTL.GD.ZS"))  # 定義・前提・特徴（欠け・遅れ）・出典
 client.groups()                             # 名前付きの国の組み合わせ
+client.fomc("projections")                  # FOMC の見通し（meetings / dots / documents も。前提は describe("frb.fomc")）
 ```
 
 - **取得元が複数ある指標（成長率・物価・失業率・財政・債務・経常収支・GDP・為替）は `client.compare("<概念>")` を使う**。`client.concepts()` に束と `compare_notes`（並べたときに差が出る理由）がある。国コード・国名（日本語は `country_name_ja`）・単位の倍率・頻度はそろっているので、照らし合わせに時間を使わない。範囲の違い（中央政府と一般政府、ILO 推計と各国定義、実績と見通し）は `coverage` の列で示し、資料に書く

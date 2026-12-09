@@ -27,6 +27,10 @@ TABLES = [
     ("profile.parquet", "系列ごとの特徴（観察）", "series_id", "期間・欠け・値域・変化幅・公表の遅れ・改定・鮮度（毎回自動）"),
     ("vintages.parquet", "値の有効期間", "series_id × country × date × valid_from", "その時点で知り得た値（as_of）を読む"),
     ("countries.parquet", "国・地域の一覧", "country", "世界銀行の地域・所得区分・集計値かどうか"),
+    ("fomc_meetings.parquet", "FOMC の決定", "date（会合）", "誘導目標のレンジ・変化幅・採決の賛否の数"),
+    ("fomc_projections.parquet", "FOMC の経済見通し（SEP 表 1）", "date × variable × horizon × stat", "中央値・中心傾向・範囲"),
+    ("fomc_dots.parquet", "FOMC のドット", "date × horizon × rate", "政策金利の水準ごとの参加者の人数"),
+    ("fomc_documents.parquet", "FOMC の文書", "date × kind", "声明・議長会見の記録・議事要旨の本文"),
 ]
 
 DISTRIBUTOR_JA = {"fred": "FRED（米セントルイス連銀）", "boj": "日本銀行", "wb": "世界銀行", "imf": "IMF（WEO）"}

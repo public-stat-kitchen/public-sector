@@ -17,6 +17,7 @@
 catalog/sources.yml        作成元・ライセンス・クレジット・配信元
 catalog/series/*.yml       系列の定義
 catalog/groups.yml         よく使う国の組み合わせ（中米・CARICOM・G7 など）
+catalog/datasets.yml       データセット（日付 × 値に収まらない表の束。FOMC）
 src/psdata/                catalog / store / sources / pipeline / client
 scripts/fetch.py           常備系列の取得（--full で全期間取り直し）
 scripts/validate.py        カタログとストアの検証（再取得しない）
@@ -34,6 +35,7 @@ data/                      git に入れない
 - `silver/profile.parquet` — 系列ごとの特徴。実物から毎回自動で作る（期間・欠けた期間・最大の空き・値域・1 期の変化幅・公表の遅れ・改定の回数と最大幅・鮮度）
 - `silver/vintages.parquet` — 値の有効期間（`series_id / country / date / value / valid_from / valid_to`）。bronze と改定ログから毎回組み立てる。`client.read(..., as_of=...)` が読む
 - `docs/catalog/series.json` / `tables.json` — 目録（持っている系列と表の一覧。CI が毎回 `scripts/catalog_summary.py` で作る）
+- `silver/fomc_meetings` / `fomc_projections` / `fomc_dots` / `fomc_documents` — FOMC の決定・経済見通し・ドット・文書（下の「FOMC」）
 - `silver/manifest.json` — silver を作った時刻・コードの版（git）・実行者（CI の run id か手元か）・ファイルごとの件数・`schema_version`
 
 カタログ（`definition` / `notes` / `source_url` など）は手で書く**宣言**、プロファイルは実データの**観察**。
@@ -51,6 +53,23 @@ data/                      git に入れない
 **表の契約**: silver の各表の列・型・意味・1 行の単位・参照は `catalog/contracts/silver.yml`（`client.contract()`）。
 `scripts/validate.py` が毎回確かめ、違反すれば CI は保存先に書かない。列を足す・意味を変えるときは、契約と `pipeline.SCHEMA_VERSION` を同じ変更で直す。
 国をまたぐ系列は `observations.parquet` に混ぜない（利用側は `series_id / date` が重ならない前提で読む）。
+
+## FOMC（データセット `frb.fomc`）
+
+FRB のサイトの暦（2021 年以降の会合）から、毎日の取得で自動で更新する。日付は会合の最終日（声明の日）。
+
+```python
+client.fomc("meetings")                         # 誘導目標のレンジ・変化幅（bp）・採決の賛否の数
+client.fomc("projections", start="2026-01-01")  # SEP 表 1（variable × horizon × stat）
+client.fomc("dots")                             # ドット（horizon × 水準 rate ごとの人数）
+client.fomc("documents")                        # 声明・議長会見の記録・議事要旨の本文
+print(client.describe("frb.fomc"))              # 前提・出典
+```
+
+- 数値は `store.update`（改定ログ・取得記録つき）、文書の本文は `src/psdata/fomc.py` の `update_documents`（消さずに足し、本文が変われば置き換えて sha256 の前後を残す）
+- 直近 60 日の会合は毎回取り直す（会見の記録の確定版・議事要旨を拾う）。`python3 scripts/fetch.py frb.fomc` で FOMC だけ、`--full` で暦の全会合
+- 政策金利の誘導目標の日次の値は FRED の `fred.DFEDTARU` / `fred.DFEDTARL`
+- 要約・解釈は持たない。使うときに文書から作る
 
 ## 系列の追加
 
@@ -80,7 +99,7 @@ con = client.db()                        # duckdb の接続
 ```
 
 - 保存の形は Parquet のまま。DuckDB はビューを被せるだけで、何も書かない
-- ビュー: `obs`（単一の系列とパネルを合わせた観測値）/ `observations` / `panel` / `series` / `profile` / `vintages` / `countries` / `groups`、表関数 `as_of(t)`（定義は `src/psdata/db.py`）
+- ビュー: `obs`（単一の系列とパネルを合わせた観測値）/ `observations` / `panel` / `series` / `profile` / `vintages` / `countries` / `groups` / `fomc_meetings` / `fomc_projections` / `fomc_dots` / `fomc_documents`、表関数 `as_of(t)`（定義は `src/psdata/db.py`）
 - `source="r2"` は読み取り専用の鍵を使う: 環境変数 `PSDATA_R2_KEY_ID` / `PSDATA_R2_SECRET` / `PSDATA_R2_ENDPOINT`、無ければ rclone の remote `r2ps`。鍵はメモリの中だけで使う。初回は DuckDB が httpfs 拡張を取ってくる
 
 ## 取得元をまたいで比べる

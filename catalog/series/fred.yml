@@ -166,3 +166,47 @@
   start: "2006-01-01"
   used_by:
     - u03
+
+- id: fred.DFEDTARU
+  title_ja: 米政策金利の誘導目標（レンジの上限）
+  title_en: Federal Funds Target Range - Upper Limit
+  definition: "FOMC が決めるフェデラルファンド金利の誘導目標（レンジ）の上限。日次"
+  notes:
+    - "決定の翌営業日から変わる（声明の日の値はまだ前のレンジ）"
+    - "2008-12-16 からのレンジ方式。それより前は単一の誘導目標（DFEDTAR）で、この系列には無い"
+    - "週末・祝日にも値がある（直前の値のまま）"
+  source_url: https://fred.stlouisfed.org/series/DFEDTARU
+  creator: frb
+  distributor: fred
+  country: USA
+  freq: D
+  unit: "%"
+  unit_kind: percent
+  seasonal_adjustment: NSA
+  tier: stocked
+  refetch_window: 30D
+  start: "2008-12-16"
+  used_by:
+    - u06
+
+- id: fred.DFEDTARL
+  title_ja: 米政策金利の誘導目標（レンジの下限）
+  title_en: Federal Funds Target Range - Lower Limit
+  definition: "FOMC が決めるフェデラルファンド金利の誘導目標（レンジ）の下限。日次"
+  notes:
+    - "決定の翌営業日から変わる（声明の日の値はまだ前のレンジ）"
+    - "2008-12-16 からのレンジ方式。下限は 2008-12〜2015-12 と 2020-03〜2022-03 に 0"
+    - "週末・祝日にも値がある（直前の値のまま）"
+  source_url: https://fred.stlouisfed.org/series/DFEDTARL
+  creator: frb
+  distributor: fred
+  country: USA
+  freq: D
+  unit: "%"
+  unit_kind: percent
+  seasonal_adjustment: NSA
+  tier: stocked
+  refetch_window: 30D
+  start: "2008-12-16"
+  used_by:
+    - u06

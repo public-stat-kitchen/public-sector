@@ -20,6 +20,8 @@
     client.compare("gov_debt_gdp", countries="g7", start="2015-01-01")  # 取得元を並べて比べる
     client.profile()                                              # 系列ごとの特徴（期間・欠け・値域・変化幅・遅れ・改定・鮮度）
     client.manifest()                                             # silver を作った時刻・コードの版・件数
+    client.fomc("meetings")                                       # FOMC の決定（projections / dots / documents も）
+    print(client.describe("frb.fomc"))                            # データセットの説明も同じ入口
 
 ``countries`` には ISO3 のリスト、catalog/groups.yml のグループ名、
 世界銀行の区分（``region:LCN`` / ``income:LMC`` など）を混ぜて渡せる。
@@ -88,7 +90,10 @@ def _profile_lines(series_id: str) -> list[str]:
 
 
 def describe(series_id: str) -> str:
-    """系列の説明（何を測っているか・読むときの前提・出典）を読みやすい文にする。"""
+    """系列の説明（何を測っているか・読むときの前提・出典）を読みやすい文にする。データセットの id も受ける。"""
+    ds = {d["id"]: d for d in _catalog.load_datasets()}
+    if series_id in ds:
+        return _describe_dataset(ds[series_id])
     cat = catalog().set_index("series_id")
     if series_id not in cat.index:
         raise KeyError(f"カタログに無い系列: {series_id}")
@@ -107,6 +112,36 @@ def describe(series_id: str) -> str:
     lines += _profile_lines(series_id)
     lines += ["", f"出典: {r['credit']}", f"ライセンス: {r['license']}", f"定義: {r['source_url']}"]
     return "\n".join(lines)
+
+
+def _describe_dataset(d: dict) -> str:
+    srcs = _catalog.load_sources()
+    lic = srcs["creators"][d["creator"]]["license"]
+    lines = [f"{d['id']}  {d['title_ja']}", f"  {d.get('title_en', '')}", "", d["definition"], "",
+             "表: " + " / ".join(d["tables"]), "", "前提:"] + [f"  - {n}" for n in d["notes"]]
+    lines += ["", f"出典: {d['credit']}", f"ライセンス: {lic}", f"定義: {d['source_url']}"]
+    return "\n".join(lines)
+
+
+FOMC_TABLES = ("meetings", "projections", "dots", "documents")
+
+
+def fomc(table: str = "meetings", start: str | None = None, end: str | None = None) -> pd.DataFrame:
+    """FOMC の表（会合の日付 ``date`` で絞れる）。列の意味は ``client.contract("fomc_<table>")``。
+
+    - ``meetings``     会合ごとの決定（誘導目標のレンジ・変化幅・採決の賛否の数）
+    - ``projections``  経済見通し（SEP 表 1。variable × horizon × stat）
+    - ``dots``         ドット（horizon × 水準 rate ごとの人数）
+    - ``documents``    声明・議長会見の記録・議事要旨の本文
+    """
+    if table not in FOMC_TABLES:
+        raise KeyError(f"table は {FOMC_TABLES} のどれか: {table!r}")
+    df = pd.read_parquet(silver_dir() / f"fomc_{table}.parquet")
+    if start:
+        df = df[df["date"] >= pd.Timestamp(start)]
+    if end:
+        df = df[df["date"] <= pd.Timestamp(end)]
+    return df.reset_index(drop=True)
 
 
 def countries() -> pd.DataFrame:

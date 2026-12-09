@@ -115,6 +115,38 @@ def load_series(catalog_dir: Path = CATALOG_DIR) -> list[Series]:
     return out
 
 
+def load_datasets(catalog_dir: Path = CATALOG_DIR) -> list[dict]:
+    """データセット（catalog/datasets.yml）。系列の形（日付 × 値）に収まらない表の束。"""
+    f = catalog_dir / "datasets.yml"
+    return list(yaml.safe_load(f.read_text(encoding="utf-8")) or []) if f.is_file() else []
+
+
+DATASET_REQUIRED = ("id", "title_ja", "creator", "distributor", "definition", "notes", "source_url", "credit", "tables", "used_by")
+
+
+def validate_datasets(datasets: list[dict], sources: dict) -> list[str]:
+    """データセットにも系列と同じ収録基準（作成元・ライセンス・利用先）を当てる。"""
+    errors = []
+    creators = sources.get("creators", {})
+    allowed = set(sources.get("allowed_licenses", {}))
+    for d in datasets:
+        did = d.get("id", "?")
+        missing = [k for k in DATASET_REQUIRED if not d.get(k)]
+        if missing:
+            errors.append(f"{did}: 必須の項目が無い {missing}")
+        c = creators.get(d.get("creator"))
+        if c is None:
+            errors.append(f"{did}: 作成元 {d.get('creator')!r} が sources.yml に無い")
+        elif c.get("license") not in allowed:
+            errors.append(f"{did}: ライセンス {c.get('license')!r} が allowed_licenses に無い")
+        if d.get("distributor") not in sources.get("distributors", {}):
+            errors.append(f"{did}: 配信元 {d.get('distributor')!r} が sources.yml に無い")
+        bad = [u for u in d.get("used_by") or [] if not re.fullmatch(r"u\d{2}", str(u))]
+        if bad:
+            errors.append(f"{did}: used_by は利用先 ID（u01 など）だけ: {bad}")
+    return errors
+
+
 def load_groups(catalog_dir: Path = CATALOG_DIR) -> dict[str, dict]:
     """国の組み合わせ（catalog/groups.yml）。"""
     f = catalog_dir / "groups.yml"

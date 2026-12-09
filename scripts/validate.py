@@ -18,7 +18,7 @@ MAX_STALE_DAYS = catalog.MAX_STALE_DAYS
 def main() -> int:
     sources = catalog.load_sources()
     series = catalog.load_series()
-    errors = catalog.validate(series, sources)
+    errors = catalog.validate(series, sources) + catalog.validate_datasets(catalog.load_datasets(), sources)
     warnings: list[str] = []
 
     countries_path = silver_dir() / "countries.parquet"

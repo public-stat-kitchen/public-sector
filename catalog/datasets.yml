@@ -1,0 +1,26 @@
+# データセット: 系列の形（日付 × 値）に収まらない表の束。収録基準は系列と同じ（作成元・ライセンス・利用先）。
+# 取得と表の作り方は src/psdata/<モジュール>.py、表の列は catalog/contracts/silver.yml。
+
+- id: frb.fomc
+  title_ja: FOMC の決定・経済見通し・ドット・文書
+  title_en: FOMC statements, Summary of Economic Projections, and transcripts
+  creator: frb
+  distributor: frb
+  module: psdata.fomc
+  definition: "米連邦公開市場委員会（FOMC）の会合ごとの決定（政策金利の誘導目標のレンジ・採決の賛否の数）、経済見通し（SEP）の表 1（中央値・中心傾向・範囲）、ドット（政策金利の水準ごとの参加者の人数）、声明・議長会見の記録・議事要旨の本文"
+  notes:
+    - "日付は会合の最終日（声明の日）。声明は米東部 14:00（日本時間の翌 3〜4 時）に出て、毎日の取得でその日のうちに入る"
+    - "対象は FRB の暦のページにある会合（2021 年以降）。それより前の会合は持っていない"
+    - "2022-03 の見通しは FRB が PDF でしか出しておらず、持っていない（has_projections が false）"
+    - "見通しは 3・6・9・12 月の会合だけ。各参加者が「適切な金融政策」を前提に出した値の集計で、委員会としての予測ではない"
+    - "見通しの政策金利と、ドットの水準は誘導目標のレンジの中央（%）。年は各年の第 4 四半期（末）の値、longer_run は長期"
+    - "見通しの GDP・PCE は第 4 四半期の前年同期比、失業率は第 4 四半期の平均"
+    - "change_bp は前の会合からのレンジの下限の変化（ベーシスポイント）。最初の会合は空"
+    - "採決は声明の「by a 12-0 vote」、または古い声明の賛成・反対の名前の数から数える。反対には利下げ・利上げを主張したものの両方が入る"
+    - "会見の記録は当日は暫定版（PRELIMINARY）で、後から確定版に差し替わる。直近 60 日の会合は毎回取り直し、本文が変われば置き換えて改定ログに残す"
+    - "会見の記録は PDF から取り出した文字。図や表の配置は崩れる。発言の要約・解釈は持たない（使うときに作る）"
+  source_url: https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm
+  credit: "Board of Governors of the Federal Reserve System, FOMC statements and Summary of Economic Projections (federalreserve.gov)"
+  tables: [fomc_meetings, fomc_projections, fomc_dots, fomc_documents]
+  used_by:
+    - u06

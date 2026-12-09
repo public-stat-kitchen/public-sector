@@ -5,7 +5,7 @@
 #
 # type: string / date（期間の開始日。時刻なし）/ timestamp_utc / float / int / bool
 
-schema_version: 4
+schema_version: 5
 
 tables:
   observations:
@@ -116,3 +116,51 @@ tables:
       income_name: {type: string, meaning: "所得区分の名前"}
       lending: {type: string, meaning: "世界銀行の融資区分"}
       is_aggregate: {type: bool, meaning: "地域・所得区分などの集計値か"}
+
+  # ---- データセット frb.fomc（catalog/datasets.yml・src/psdata/fomc.py）。date は会合の最終日（声明の日）
+
+  fomc_meetings:
+    grain: FOMC の 1 回の会合の決定
+    primary_key: [date]
+    columns:
+      date: {type: date, meaning: "会合の最終日（声明の日）"}
+      target_low: {type: float, nullable: true, meaning: "決定後の誘導目標のレンジの下限（%）"}
+      target_high: {type: float, nullable: true, meaning: "決定後の誘導目標のレンジの上限（%）"}
+      change_bp: {type: float, nullable: true, meaning: "前の会合からの下限の変化（bp）。最初の会合は空"}
+      votes_for: {type: int, nullable: true, meaning: "賛成の数"}
+      votes_against: {type: int, nullable: true, meaning: "反対の数"}
+      has_projections: {type: bool, meaning: "この会合で経済見通し（SEP）が出たか"}
+      fetched_at: {type: timestamp_utc, meaning: "この会合の値を最後に書き換えた時刻"}
+
+  fomc_projections:
+    grain: 1 回の会合の経済見通しの 1 つの値（変数 × 期間 × 統計量）
+    primary_key: [date, variable, horizon, stat]
+    columns:
+      date: {type: date, meaning: "会合の最終日", references: fomc_meetings.date}
+      variable: {type: string, meaning: "変数", values: [real_gdp_growth, unemployment_rate, pce_inflation, core_pce_inflation, fed_funds_rate]}
+      horizon: {type: string, meaning: "対象の年（2027 など。その年の第 4 四半期・年末）か longer_run（長期）"}
+      stat: {type: string, meaning: "統計量", values: [median, central_tendency_low, central_tendency_high, range_low, range_high]}
+      value: {type: float, meaning: "値（%）"}
+      fetched_at: {type: timestamp_utc, meaning: "その値を最後に書き換えた時刻"}
+
+  fomc_dots:
+    grain: 1 回の会合のドットの 1 つの水準（期間 × 水準）
+    primary_key: [date, horizon, rate]
+    columns:
+      date: {type: date, meaning: "会合の最終日", references: fomc_meetings.date}
+      horizon: {type: string, meaning: "対象の年（年末）か longer_run"}
+      rate: {type: float, meaning: "誘導目標のレンジの中央の水準（%。1/8 刻み）"}
+      participants: {type: int, meaning: "その水準を示した参加者の数"}
+      fetched_at: {type: timestamp_utc, meaning: "その値を最後に書き換えた時刻"}
+
+  fomc_documents:
+    grain: 1 回の会合の 1 つの文書
+    primary_key: [date, kind]
+    columns:
+      date: {type: date, meaning: "会合の最終日", references: fomc_meetings.date}
+      kind: {type: string, meaning: "文書の種類（statement: 声明 / presconf: 議長会見の記録 / minutes: 議事要旨）", values: [statement, presconf, minutes]}
+      url: {type: string, meaning: "取得元の URL"}
+      text: {type: string, meaning: "本文（文字だけ）"}
+      sha256: {type: string, meaning: "本文の sha256。変われば置き換え、前後を改定ログに残す"}
+      fetched_at: {type: timestamp_utc, meaning: "本文を最後に書き換えた時刻"}
+

@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 
 import pandas as pd
 
-from psdata import catalog, harmonize, profile, store, vintages
+from psdata import catalog, fomc, harmonize, profile, store, vintages
 from psdata.catalog import Series
 from psdata.paths import bronze_path, reference_path, silver_dir
 from psdata.sources import FETCHERS, REFERENCES, _http
@@ -129,6 +129,7 @@ def build_silver(series: list[Series], sources: dict) -> tuple[pd.DataFrame, pd.
     - ``countries.parquet``    国・地域の一覧（パネルの国コードを引く表）
     - ``profile.parquet``      系列ごとの特徴（実物から自動で作る。``psdata.profile``）
     - ``vintages.parquet``     値の有効期間（その時点で知り得た値を読むため。``psdata.vintages``）
+    - ``fomc_*.parquet``       FOMC の決定・見通し・ドット・文書（データセット frb.fomc。``psdata.fomc``）
     - ``manifest.json``        この silver を作った時刻・コードの版・実行者・件数
     """
     single, panel = _frames(series)
@@ -151,12 +152,13 @@ def build_silver(series: list[Series], sources: dict) -> tuple[pd.DataFrame, pd.
     prof.to_parquet(out / "profile.parquet", index=False)
     vin = vintages.build(series)
     vin.to_parquet(out / "vintages.parquet", index=False)
-    _write_manifest(out, obs, pan, table, prof, vin)
+    extra = fomc.build_silver()
+    _write_manifest(out, obs, pan, table, prof, vin, extra)
     return obs, pan, table
 
 
 #: silver の形の版。列や意味を変えたら上げて、利用側へ先に知らせる
-SCHEMA_VERSION = 4  # 2: series に単位の列 / 3: series に projection_years / 4: countries に name_ja、series に concept・coverage
+SCHEMA_VERSION = 5  # 2: series に単位の列 / 3: series に projection_years / 4: countries に name_ja、series に concept・coverage / 5: fomc_* の 4 表
 
 
 def _git_sha() -> str:
@@ -169,7 +171,7 @@ def _git_sha() -> str:
         return ""
 
 
-def _write_manifest(out, obs, pan, table, prof, vin) -> None:
+def _write_manifest(out, obs, pan, table, prof, vin, extra: dict[str, int] | None = None) -> None:
     """silver 全体の記録票。誰が・いつ・どの版のコードで作ったかと、ファイルごとの件数。"""
     run_id = os.environ.get("GITHUB_RUN_ID", "")
     manifest = {
@@ -186,6 +188,7 @@ def _write_manifest(out, obs, pan, table, prof, vin) -> None:
                 "rows": len(vin),
                 "since": vin["valid_from"].min().isoformat() if len(vin) else None,
             },
+            **{f"{name}.parquet": {"rows": n} for name, n in (extra or {}).items()},
         },
     }
     (out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

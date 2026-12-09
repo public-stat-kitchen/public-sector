@@ -4,6 +4,10 @@
     python3 scripts/fetch.py                 # 常備の全系列
     python3 scripts/fetch.py fred.UNRATE     # 指定した系列だけ
     python3 scripts/fetch.py --full          # 定義上の開始日から全部取り直す
+    python3 scripts/fetch.py frb.fomc        # FOMC（データセット）だけ
+
+データセット（catalog/datasets.yml。今は FOMC の ``frb.fomc``）は、id を指定しないときは毎回取る（取り直しの範囲は
+``psdata.fomc`` が決める）。
 
 ``fetch_every`` のある系列は、前回の取得から間隔が空いたときだけ取る（id を指定したときと --full は常に取る）。
 
@@ -15,7 +19,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from psdata import catalog, pipeline
+from psdata import catalog, fomc, pipeline
 
 
 def main() -> int:
@@ -26,7 +30,8 @@ def main() -> int:
 
     sources = catalog.load_sources()
     series = catalog.load_series()
-    errors = catalog.validate(series, sources)
+    datasets = catalog.load_datasets()
+    errors = catalog.validate(series, sources) + catalog.validate_datasets(datasets, sources)
     if errors:
         print("❌ カタログが収録基準を満たしていない")
         for e in errors:
@@ -34,11 +39,15 @@ def main() -> int:
         return 1
 
     by_id = {s.id: s for s in series}
+    dataset_ids = {d["id"] for d in datasets}
+    asked = bool(args.ids)
+    want_fomc = not asked or fomc.DATASET_ID in args.ids
+    args.ids = [i for i in args.ids if i not in dataset_ids]
     unknown = [i for i in args.ids if i not in by_id]
     if unknown:
         print(f"❌ カタログに無い系列: {unknown}")
         return 1
-    if args.ids:
+    if asked:
         targets = [by_id[i] for i in args.ids]
     else:
         stocked = [s for s in series if s.tier == "stocked"]
@@ -72,6 +81,17 @@ def main() -> int:
             failed += 1
             continue
         print(f"  ✅ {s.id} — 追加 {res.rows_added} / 改定 {res.rows_revised} / 計 {res.rows_after} 行（〜{res.date_max}）")
+
+    if want_fomc:
+        try:
+            res = fomc.refresh(full=args.full, context=pipeline.run_context())
+            print(f"  FOMC: 取った会合 {res['meetings']}")
+            for line in fomc.summary(res):
+                print(line)
+            failed += 0 if fomc.ok(res) else 1
+        except Exception as e:
+            print(f"  ❌ {fomc.DATASET_ID} — 取得失敗: {e}")
+            failed += 1
 
     obs, pan, table = pipeline.build_silver(series, sources)
     print(f"silver: 単一 {len(obs)} 行 / {obs['series_id'].nunique()} 系列、パネル {len(pan)} 行 / {pan['series_id'].nunique()} 系列")

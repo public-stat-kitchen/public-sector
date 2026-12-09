@@ -15,6 +15,7 @@ dependencies = [
     "openpyxl>=3.1",  # Excel への書き出し（client.export）
     "duckdb>=1.4",  # SQL で読む（client.sql）
     "pycountry>=24.6",  # 国名の日本語（ISO 3166）
+    "pypdf>=5.0",  # FOMC の会見の記録（PDF）の文字
 ]
 
 [project.optional-dependencies]
