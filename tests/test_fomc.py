@@ -146,3 +146,26 @@ def test_dataset_catalog_meets_criteria():
     assert catalog.validate_datasets(ds, catalog.load_sources()) == []
     bad = [{**ds[0], "used_by": ["someone"], "creator": "nobody"}]
     assert len(catalog.validate_datasets(bad, catalog.load_sources())) == 2
+
+
+def test_brief_compares_with_previous_projections(monkeypatch, tmp_path):
+    _store(monkeypatch, tmp_path)
+    from psdata import store
+    proj, _ = frb.parse_sep(SEP)
+    # 前回の見通し（9 月）を足す
+    store.update(fomc.path("projections"), proj.assign(date=pd.Timestamp("2026-09-16"), value=proj["value"] - 0.5),
+                 start="2026-01-01", source="t", keys=fomc.NUMERIC["projections"], max_abs_pct_change=None)
+    rows = [(pd.Timestamp("2026-09-16"), "target_low", 3.75), (pd.Timestamp("2026-09-16"), "target_high", 4.0)]
+    store.update(fomc.path("meetings"), pd.DataFrame(rows, columns=["date", "field", "value"]), start="2026-09-16",
+                 source="t", keys=fomc.NUMERIC["meetings"], max_abs_pct_change=None)
+    fomc.build_silver()
+    b = fomc.brief()
+    d = b["decision"].iloc[0]
+    assert (d["action"], d["change_bp"], d["unanimous"], d["nth_move_this_year"]) == ("利上げ", 25.0, True, 1)
+    g = b["projections"].set_index(["variable", "horizon"])
+    assert g.loc[("real_gdp_growth", "2026"), "previous_median"] == 2.4 and g.loc[("real_gdp_growth", "2026"), "change"] == 0.5
+    dots = b["dots"].set_index(["horizon", "rate"])
+    assert dots.loc[("2027", 4.875), "moves_from_now"] == 3  # 4.125（4.00〜4.25 の中央）から 3 回分
+    s = b["dots_summary"].set_index("horizon")
+    assert s.loc["2027", "moves_median"] == 3 and s.loc["2027", "at_or_beyond_median"] == 8
+    assert b["dots_summary"].set_index("horizon").loc["2026", "moves_median"] == 0

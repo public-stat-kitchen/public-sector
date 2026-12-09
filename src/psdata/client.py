@@ -21,6 +21,7 @@
     client.profile()                                              # 系列ごとの特徴（期間・欠け・値域・変化幅・遅れ・改定・鮮度）
     client.manifest()                                             # silver を作った時刻・コードの版・件数
     client.fomc("meetings")                                       # FOMC の決定（projections / dots / documents も）
+    client.fomc_brief()                                           # 最新の会合のまとめ（決定・見通しの変化・ドット）
     print(client.describe("frb.fomc"))                            # データセットの説明も同じ入口
 
 ``countries`` には ISO3 のリスト、catalog/groups.yml のグループ名、
@@ -142,6 +143,13 @@ def fomc(table: str = "meetings", start: str | None = None, end: str | None = No
     if end:
         df = df[df["date"] <= pd.Timestamp(end)]
     return df.reset_index(drop=True)
+
+
+def fomc_brief(date: str | None = None) -> dict[str, pd.DataFrame]:
+    """FOMC の 1 回の会合のまとめ（既定は最新）。decision / projections / dots / dots_summary。``psdata.fomc.brief``。"""
+    from psdata import fomc as _fomc
+
+    return _fomc.brief(date)
 
 
 def countries() -> pd.DataFrame:

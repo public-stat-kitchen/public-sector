@@ -187,6 +187,7 @@
   refetch_window: 30D
   start: "2008-12-16"
   used_by:
+    - u01
     - u06
 
 - id: fred.DFEDTARL
@@ -209,4 +210,5 @@
   refetch_window: 30D
   start: "2008-12-16"
   used_by:
+    - u01
     - u06

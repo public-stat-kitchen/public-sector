@@ -23,4 +23,5 @@
   credit: "Board of Governors of the Federal Reserve System, FOMC statements and Summary of Economic Projections (federalreserve.gov)"
   tables: [fomc_meetings, fomc_projections, fomc_dots, fomc_documents]
   used_by:
+    - u01
     - u06

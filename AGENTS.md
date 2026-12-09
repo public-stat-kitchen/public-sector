@@ -64,7 +64,14 @@ client.fomc("projections", start="2026-01-01")  # SEP 表 1（variable × horizo
 client.fomc("dots")                             # ドット（horizon × 水準 rate ごとの人数）
 client.fomc("documents")                        # 声明・議長会見の記録・議事要旨の本文
 print(client.describe("frb.fomc"))              # 前提・出典
+b = client.fomc_brief()                         # 最新の会合のまとめ（日付を渡せば過去の会合）
+b["decision"]      # 利上げ／利下げ／据え置き・幅・レンジ・賛否・全会一致か・その年の何回目か
+b["projections"]   # 見通しの中央値と前回の SEP からの変化（日本語の変数名つき）
+b["dots"]          # ドット: 水準ごとの人数と、決定後のレンジの中央から 0.25% 何回分か
+b["dots_summary"]  # 期間ごとのドットの中央値・何回分か・同じ向きにそれ以上とした人数
 ```
+
+- ドットは FRB の SEP のページ（Figure 2 の表）から取る。CME の FedWatch（先物から逆算した市場の予想）は市場価格なので持たない
 
 - 数値は `store.update`（改定ログ・取得記録つき）、文書の本文は `src/psdata/fomc.py` の `update_documents`（消さずに足し、本文が変われば置き換えて sha256 の前後を残す）
 - 直近 60 日の会合は毎回取り直す（会見の記録の確定版・議事要旨を拾う）。`python3 scripts/fetch.py frb.fomc` で FOMC だけ、`--full` で暦の全会合

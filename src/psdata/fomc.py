@@ -239,3 +239,84 @@ def summary(result: dict) -> list[str]:
 def ok(result: dict) -> bool:
     return not result["failed"] and all(r.written for r in result["results"].values())
 
+
+
+# ---------------------------------------------------------------- 読みやすい形（silver から作る。保存はしない）
+
+STEP = 0.25  # 1 回の変更の幅（%）。ドットの「何回分」はこれで数える
+VARIABLE_JA = {
+    "fed_funds_rate": "政策金利（年末・レンジの中央）",
+    "real_gdp_growth": "実質 GDP 成長率（Q4/Q4）",
+    "unemployment_rate": "失業率（Q4 平均）",
+    "pce_inflation": "PCE インフレ率（Q4/Q4）",
+    "core_pce_inflation": "コア PCE インフレ率（Q4/Q4）",
+}
+
+
+def brief(date: str | None = None) -> dict[str, pd.DataFrame]:
+    """1 回の会合のまとめ（既定は最新）。silver の fomc_* から作る。
+
+    - ``decision``     決定（レンジ・変化幅・採決・その年の何回目の変更か）
+    - ``projections``  見通しの中央値と、前回の見通し（前回の SEP）からの変化
+    - ``dots``         ドットの分布（水準ごとの人数と、決定後のレンジの中央から 0.25% 何回分の変更か。負は引き下げ）
+    - ``dots_summary`` 期間ごとのドットの中央値と、それが何回分か・中央値と同じ向きにそれ以上動かすとした人数
+    """
+    d = silver_dir()
+    m = pd.read_parquet(d / "fomc_meetings.parquet")
+    p = pd.read_parquet(d / "fomc_projections.parquet")
+    dots = pd.read_parquet(d / "fomc_dots.parquet")
+    at = pd.Timestamp(date) if date else m["date"].max()
+    row = m[m["date"] == at]
+    if row.empty:
+        raise KeyError(f"会合が無い: {at.date()}")
+    r = row.iloc[0]
+    year = m[(m["date"].dt.year == at.year) & (m["date"] <= at)]
+    sign = 0 if pd.isna(r["change_bp"]) else int(r["change_bp"] > 0) - int(r["change_bp"] < 0)
+    same = year[(year["change_bp"] * sign > 0)] if sign else year.iloc[0:0]
+    decision = pd.DataFrame([{
+        "date": at,
+        "action": {1: "利上げ", -1: "利下げ", 0: "据え置き"}[sign],
+        "change_bp": r["change_bp"],
+        "target_low": r["target_low"],
+        "target_high": r["target_high"],
+        "votes_for": r["votes_for"],
+        "votes_against": r["votes_against"],
+        "unanimous": bool(r["votes_against"] == 0) if pd.notna(r["votes_against"]) else None,
+        "nth_move_this_year": len(same) if sign else 0,
+        "has_projections": bool(r["has_projections"]),
+    }])
+
+    mid = (r["target_low"] + r["target_high"]) / 2
+    seps = sorted(p.loc[p["date"] <= at, "date"].unique())
+    proj = pd.DataFrame(columns=["variable", "variable_ja", "horizon", "median", "previous_median", "change", "previous_date"])
+    dot_tab = pd.DataFrame(columns=["horizon", "rate", "participants", "moves_from_now"])
+    dot_sum = pd.DataFrame(columns=["horizon", "median_rate", "moves_median", "participants", "at_or_beyond_median"])
+    if r["has_projections"] and seps and seps[-1] == at:
+        prev = seps[-2] if len(seps) > 1 else None
+        cur = p[(p["date"] == at) & (p["stat"] == "median")][["variable", "horizon", "value"]].rename(columns={"value": "median"})
+        if prev is not None:
+            old = p[(p["date"] == prev) & (p["stat"] == "median")][["variable", "horizon", "value"]]
+            cur = cur.merge(old.rename(columns={"value": "previous_median"}), on=["variable", "horizon"], how="left")
+        else:
+            cur["previous_median"] = float("nan")
+        cur["change"] = (cur["median"] - cur["previous_median"]).round(2)
+        cur["previous_date"] = prev
+        cur["variable_ja"] = cur["variable"].map(VARIABLE_JA)
+        order = {v: i for i, v in enumerate(VARIABLE_JA)}
+        cur = cur.sort_values(["variable", "horizon"], key=lambda s: s.map(order) if s.name == "variable" else s)
+        proj = cur[proj.columns].reset_index(drop=True)
+
+        dd = dots[dots["date"] == at].copy()
+        # 年末の水準は 1/8 刻みでレンジの中央にそろうので整数になる。長期は 1/8 刻みで半端（-3.5 回分など）が出る
+        dd["moves_from_now"] = (dd["rate"] - mid) / STEP
+        dot_tab = dd[dot_tab.columns].sort_values(["horizon", "rate"]).reset_index(drop=True)
+        rows = []
+        for h, g in dot_tab.groupby("horizon"):
+            rates = g.loc[g.index.repeat(g["participants"]), "rate"].sort_values().reset_index(drop=True)
+            med = float(rates.median())
+            mv = (med - mid) / STEP
+            beyond = int(((rates - mid) / STEP * (1 if mv > 0 else -1) >= abs(mv) - 1e-9).sum()) if mv else None
+            rows.append({"horizon": h, "median_rate": med, "moves_median": mv,
+                         "participants": len(rates), "at_or_beyond_median": beyond})
+        dot_sum = pd.DataFrame(rows, columns=dot_sum.columns)
+    return {"decision": decision, "projections": proj, "dots": dot_tab, "dots_summary": dot_sum}
