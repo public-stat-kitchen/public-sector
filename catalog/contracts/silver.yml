@@ -5,7 +5,7 @@
 #
 # type: string / date（期間の開始日。時刻なし）/ timestamp_utc / float / int / bool
 
-schema_version: 5
+schema_version: 6
 
 tables:
   observations:
@@ -159,8 +159,21 @@ tables:
     columns:
       date: {type: date, meaning: "会合の最終日", references: fomc_meetings.date}
       kind: {type: string, meaning: "文書の種類（statement: 声明 / presconf: 議長会見の記録 / minutes: 議事要旨）", values: [statement, presconf, minutes]}
+      status: {type: string, meaning: "会見の記録の版の状態（preliminary: 暫定 / final: 確定）。声明・議事要旨は空", values: ["", preliminary, final]}
       url: {type: string, meaning: "取得元の URL"}
       text: {type: string, meaning: "本文（文字だけ）"}
       sha256: {type: string, meaning: "本文の sha256。変われば置き換え、前後を改定ログに残す"}
       fetched_at: {type: timestamp_utc, meaning: "本文を最後に書き換えた時刻"}
 
+  fomc_document_versions:
+    grain: 1 つの文書の 1 つの版（本文が変わるたびに 1 行足す。消さない）
+    primary_key: [date, kind, version]
+    columns:
+      date: {type: date, meaning: "会合の最終日", references: fomc_meetings.date}
+      kind: {type: string, meaning: "文書の種類", values: [statement, presconf, minutes]}
+      version: {type: int, meaning: "版（1 から。取り込みを始める前の版は残っていない）"}
+      status: {type: string, meaning: "preliminary / final（会見の記録）。ほかは空", values: ["", preliminary, final]}
+      url: {type: string, meaning: "取得元の URL"}
+      text: {type: string, meaning: "その版の本文"}
+      sha256: {type: string, meaning: "本文の sha256"}
+      first_seen_at: {type: timestamp_utc, meaning: "この版を初めて取った時刻"}

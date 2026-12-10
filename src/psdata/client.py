@@ -22,6 +22,7 @@
     client.manifest()                                             # silver を作った時刻・コードの版・件数
     client.fomc("meetings")                                       # FOMC の決定（projections / dots / documents も）
     client.fomc_brief()                                           # 最新の会合のまとめ（決定・見通しの変化・ドット）
+    client.fomc_compare("2026-12-09")                             # 会見の記録の暫定版と確定版を文ごとに比べる
     print(client.describe("frb.fomc"))                            # データセットの説明も同じ入口
 
 ``countries`` には ISO3 のリスト、catalog/groups.yml のグループ名、
@@ -124,7 +125,7 @@ def _describe_dataset(d: dict) -> str:
     return "\n".join(lines)
 
 
-FOMC_TABLES = ("meetings", "projections", "dots", "documents")
+FOMC_TABLES = ("meetings", "projections", "dots", "documents", "document_versions")
 
 
 def fomc(table: str = "meetings", start: str | None = None, end: str | None = None) -> pd.DataFrame:
@@ -133,7 +134,8 @@ def fomc(table: str = "meetings", start: str | None = None, end: str | None = No
     - ``meetings``     会合ごとの決定（誘導目標のレンジ・変化幅・採決の賛否の数）
     - ``projections``  経済見通し（SEP 表 1。variable × horizon × stat）
     - ``dots``         ドット（horizon × 水準 rate ごとの人数）
-    - ``documents``    声明・議長会見の記録・議事要旨の本文
+    - ``documents``    声明・議長会見の記録・議事要旨の本文（今の版。status は会見の記録の preliminary / final）
+    - ``document_versions``  文書の全ての版（暫定版と確定版を比べる。``fomc_compare``）
     """
     if table not in FOMC_TABLES:
         raise KeyError(f"table は {FOMC_TABLES} のどれか: {table!r}")
@@ -150,6 +152,24 @@ def fomc_brief(date: str | None = None) -> dict[str, pd.DataFrame]:
     from psdata import fomc as _fomc
 
     return _fomc.brief(date)
+
+
+def fomc_versions(date: str, kind: str = "presconf") -> pd.DataFrame:
+    """FOMC の 1 つの文書の版の一覧（版・暫定か確定か・初めて見た時刻・文の数）。"""
+    from psdata import fomc as _fomc
+
+    return _fomc.versions(date, kind)
+
+
+def fomc_compare(date: str, kind: str = "presconf", a: int | None = None, b: int | None = None,
+                 include_same: bool = False) -> pd.DataFrame:
+    """FOMC の文書の 2 つの版を文ごとに比べる（既定は最初と最新。会見の記録なら暫定版と確定版）。
+
+    op は changed / added / removed（include_same で same も）。比べた版は ``df.attrs``。
+    """
+    from psdata import fomc as _fomc
+
+    return _fomc.compare(date, kind, a, b, include_same)
 
 
 def countries() -> pd.DataFrame:

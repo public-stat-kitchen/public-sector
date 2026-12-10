@@ -30,7 +30,8 @@ TABLES = [
     ("fomc_meetings.parquet", "FOMC の決定", "date（会合）", "誘導目標のレンジ・変化幅・採決の賛否の数"),
     ("fomc_projections.parquet", "FOMC の経済見通し（SEP 表 1）", "date × variable × horizon × stat", "中央値・中心傾向・範囲"),
     ("fomc_dots.parquet", "FOMC のドット", "date × horizon × rate", "政策金利の水準ごとの参加者の人数"),
-    ("fomc_documents.parquet", "FOMC の文書", "date × kind", "声明・議長会見の記録・議事要旨の本文"),
+    ("fomc_documents.parquet", "FOMC の文書", "date × kind", "声明・議長会見の記録・議事要旨の本文（今の版）"),
+    ("fomc_document_versions.parquet", "FOMC の文書の版", "date × kind × version", "暫定版と確定版など、本文の全ての版"),
 ]
 
 DISTRIBUTOR_JA = {"fred": "FRED（米セントルイス連銀）", "boj": "日本銀行", "wb": "世界銀行", "imf": "IMF（WEO）"}

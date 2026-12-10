@@ -17,11 +17,11 @@
     - "見通しの GDP・PCE は第 4 四半期の前年同期比、失業率は第 4 四半期の平均"
     - "change_bp は前の会合からのレンジの下限の変化（ベーシスポイント）。最初の会合は空"
     - "採決は声明の「by a 12-0 vote」、または古い声明の賛成・反対の名前の数から数える。反対には利下げ・利上げを主張したものの両方が入る"
-    - "会見の記録は当日は暫定版（PRELIMINARY）で、後から確定版に差し替わる。直近 60 日の会合は毎回取り直し、本文が変われば置き換えて改定ログに残す"
+    - "会見の記録は当日は暫定版（PRELIMINARY。冒頭の声明だけのことがある）で、後から確定版（FINAL。質疑を含む）に差し替わる。直近 60 日の会合は毎回取り直し、どちらの版も fomc_document_versions に残す（client.fomc_compare で文ごとに比べる）。2026-12-09 より前の会合は、取り込みを始めた時点の版（ほぼ確定版）しか無い"
     - "会見の記録は PDF から取り出した文字。図や表の配置は崩れる。発言の要約・解釈は持たない（使うときに作る）"
   source_url: https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm
   credit: "Board of Governors of the Federal Reserve System, FOMC statements and Summary of Economic Projections (federalreserve.gov)"
-  tables: [fomc_meetings, fomc_projections, fomc_dots, fomc_documents]
+  tables: [fomc_meetings, fomc_projections, fomc_dots, fomc_documents, fomc_document_versions]
   used_by:
     - u01
     - u06

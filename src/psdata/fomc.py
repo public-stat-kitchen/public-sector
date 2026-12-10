@@ -12,7 +12,8 @@
 - ``frb.fomc_dots.parquet``         keys: date / horizon / rate（value は人数）
 
 文書の本文は数値でないので ``frb.fomc_documents.parquet``（date / kind / url / text / sha256 / fetched_at /
-first_seen_at）に置く。消さずに足し、本文が変われば置き換えて ``*.revisions.parquet`` に sha256 の前後を残す。
+first_seen_at。今の版）に置く。消さずに足し、本文が変われば置き換えて ``*.revisions.parquet`` に sha256 の前後を残す。
+置き換えた前の本文も ``frb.fomc_documents.versions.parquet`` に版として全部残す（会見の記録の暫定版と確定版を比べるため）。
 取得記録は数値と同じ形（``*.provenance.json``）。
 
 ## 取り直し
@@ -43,6 +44,33 @@ DOC_COLUMNS = ["date", "kind", "url", "text", "sha256", "fetched_at", "first_see
 
 def path(name: str):
     return bronze_path(f"frb.fomc_{name}")
+
+
+VERSION_COLUMNS = ["date", "kind", "version", "status", "url", "text", "sha256", "first_seen_at"]
+
+
+def versions_path():
+    """文書の全ての版（消さずに足すだけ）。暫定版と確定版を比べるために残す。"""
+    return path("documents").with_name("frb.fomc_documents.versions.parquet")
+
+
+def doc_status(text: str) -> str:
+    """会見の記録の頭書き（「... Press Conference PRELIMINARY / FINAL」）から暫定か確定か。無ければ空。"""
+    import re
+
+    m = re.search(r"Press Conference\s+(PRELIMINARY|FINAL)\b", text[:400])
+    return m.group(1).lower() if m else ""
+
+
+def _read_versions(existing_docs: pd.DataFrame) -> pd.DataFrame:
+    vp = versions_path()
+    if vp.is_file():
+        return pd.read_parquet(vp)
+    if existing_docs.empty:
+        return pd.DataFrame(columns=VERSION_COLUMNS)
+    # 版を残す前に取った文書は、今の本文を第 1 版とする（それより前の版は残っていない）
+    seed = existing_docs.assign(version=1, status=[doc_status(x) for x in existing_docs["text"]])
+    return seed[VERSION_COLUMNS]
 
 
 def _read_docs() -> pd.DataFrame:
@@ -151,8 +179,27 @@ def update_documents(fresh: pd.DataFrame, *, context: dict | None = None) -> sto
         rep.errors.append("frb.fomc_documents: 行数が減る。中止")
         return store.UpdateResult(p, False, rows_before, rows_before, 0, 0, None, rep)
 
+    versions = _read_versions(existing.drop(columns=[], errors="ignore"))
+    nv = both.loc[take, ["date", "kind", "url_new", "text_new", "sha256_new"]].rename(
+        columns={"url_new": "url", "text_new": "text", "sha256_new": "sha256"})
+    if len(nv):
+        last = versions.groupby(["date", "kind"])["version"].max() if len(versions) else pd.Series(dtype="int64")
+        nv["version"] = [int(last.get((d, k), 0)) + 1 for d, k in zip(nv["date"], nv["kind"])]
+        nv["status"] = [doc_status(x) for x in nv["text"]]
+        nv["first_seen_at"] = now
+        versions = pd.concat([versions, nv[VERSION_COLUMNS]], ignore_index=True)
+    versions = versions.assign(
+        date=pd.to_datetime(versions["date"]).astype("datetime64[ns]"),
+        version=versions["version"].astype("int64"),
+        first_seen_at=pd.to_datetime(versions["first_seen_at"], utc=True),
+    ).sort_values(["date", "kind", "version"]).reset_index(drop=True)
+    if versions.duplicated(["date", "kind", "version"]).any():
+        rep.errors.append("frb.fomc_documents: 版が重複している。中止")
+        return store.UpdateResult(p, False, rows_before, rows_before, 0, 0, None, rep)
+
     p.parent.mkdir(parents=True, exist_ok=True)
     merged.to_parquet(p, index=False)
+    versions.to_parquet(versions_path(), index=False)
     if changed.any():
         rev = pd.DataFrame({
             "date": both.loc[changed, "date"], "kind": both.loc[changed, "kind"],
@@ -217,9 +264,13 @@ def build_silver() -> dict[str, int]:
         t.to_parquet(out / "fomc_dots.parquet", index=False)
         counts["fomc_dots"] = len(t)
     if docs is not None:
-        t = docs[["date", "kind", "url", "text", "sha256", "fetched_at"]].sort_values(["date", "kind"]).reset_index(drop=True)
+        t = docs.assign(status=[doc_status(x) for x in docs["text"]])
+        t = t[["date", "kind", "status", "url", "text", "sha256", "fetched_at"]].sort_values(["date", "kind"]).reset_index(drop=True)
         t.to_parquet(out / "fomc_documents.parquet", index=False)
         counts["fomc_documents"] = len(t)
+        v = _read_versions(docs)
+        v.to_parquet(out / "fomc_document_versions.parquet", index=False)
+        counts["fomc_document_versions"] = len(v)
     return counts
 
 
@@ -320,3 +371,68 @@ def brief(date: str | None = None) -> dict[str, pd.DataFrame]:
                          "participants": len(rates), "at_or_beyond_median": beyond})
         dot_sum = pd.DataFrame(rows, columns=dot_sum.columns)
     return {"decision": decision, "projections": proj, "dots": dot_tab, "dots_summary": dot_sum}
+
+
+# ---------------------------------------------------------------- 版を比べる
+
+
+def _sentences(text: str) -> list[str]:
+    """比べる単位（文）。会見の記録の頁の頭書き・頁番号と、PDF の改行を取り除いてから分ける。"""
+    import re
+
+    t = re.sub(r"[A-Z][a-z]+ \d{1,2}, \d{4} Chair(?:man|woman)? [^\n]*?Press Conference (?:PRELIMINARY|FINAL)", " ", text)
+    t = re.sub(r"Page \d+ of \d+", " ", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    return [s.strip() for s in re.split(r"(?<=[.?!])\s+(?=[A-Z“\"(])", t) if s.strip()]
+
+
+def versions(date: str, kind: str = "presconf") -> pd.DataFrame:
+    """1 つの文書の版の一覧（本文は除く）。"""
+    v = pd.read_parquet(silver_dir() / "fomc_document_versions.parquet")
+    v = v[(v["date"] == pd.Timestamp(date)) & (v["kind"] == kind)]
+    if v.empty:
+        raise KeyError(f"文書が無い: {date} {kind}")
+    out = v.drop(columns="text").copy()
+    out["sentences"] = [len(_sentences(x)) for x in v["text"]]
+    return out.reset_index(drop=True)
+
+
+def compare(date: str, kind: str = "presconf", a: int | None = None, b: int | None = None,
+            include_same: bool = False) -> pd.DataFrame:
+    """2 つの版を文ごとに比べる（既定は最初の版と最新の版。会見の記録なら暫定版と確定版）。
+
+    列: op（changed: 書き換え / added: 足された / removed: 消された / same: 同じ）/ before / after /
+    position（新しい版の中で何番目の文か）。版が 1 つしか無ければ例外（確定版がまだ出ていない）。
+    """
+    import difflib
+
+    v = pd.read_parquet(silver_dir() / "fomc_document_versions.parquet")
+    v = v[(v["date"] == pd.Timestamp(date)) & (v["kind"] == kind)].set_index("version")
+    if v.empty:
+        raise KeyError(f"文書が無い: {date} {kind}")
+    a = int(v.index.min()) if a is None else a
+    b = int(v.index.max()) if b is None else b
+    if a == b:
+        raise ValueError(f"{date} {kind} は版が 1 つだけ（{v.loc[a, 'status'] or '状態不明'}）。比べる相手がまだ無い")
+    x, y = _sentences(v.loc[a, "text"]), _sentences(v.loc[b, "text"])
+    rows = []
+    sm = difflib.SequenceMatcher(a=x, b=y, autojunk=False)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            if include_same:
+                rows += [{"op": "same", "before": x[i1 + k], "after": y[j1 + k], "position": j1 + k + 1} for k in range(i2 - i1)]
+        elif tag == "replace":
+            n = max(i2 - i1, j2 - j1)
+            for k in range(n):
+                rows.append({"op": "changed",
+                             "before": x[i1 + k] if i1 + k < i2 else "",
+                             "after": y[j1 + k] if j1 + k < j2 else "",
+                             "position": j1 + k + 1 if j1 + k < j2 else j2})
+        elif tag == "delete":
+            rows += [{"op": "removed", "before": x[k], "after": "", "position": j1} for k in range(i1, i2)]
+        elif tag == "insert":
+            rows += [{"op": "added", "before": "", "after": y[k], "position": k + 1} for k in range(j1, j2)]
+    out = pd.DataFrame(rows, columns=["op", "before", "after", "position"])
+    out.attrs.update({"date": str(pd.Timestamp(date).date()), "kind": kind, "from_version": a, "to_version": b,
+                      "from_status": v.loc[a, "status"], "to_status": v.loc[b, "status"]})
+    return out

@@ -8,7 +8,7 @@
 ## ビュー
 
 - ``observations`` / ``panel`` / ``series`` / ``profile`` / ``vintages`` / ``countries``  silver の各表そのまま
-- ``fomc_meetings`` / ``fomc_projections`` / ``fomc_dots`` / ``fomc_documents``  FOMC（データセット frb.fomc）
+- ``fomc_meetings`` / ``fomc_projections`` / ``fomc_dots`` / ``fomc_documents`` / ``fomc_document_versions``  FOMC（データセット frb.fomc）
 - ``obs``      単一の系列とパネルを 1 つにした観測値（series_id / country / date / value / fetched_at）
 - ``groups``   catalog/groups.yml の国の組み合わせ（group / title_ja / country）
 - ``as_of(t)`` その時点で知り得た値（series_id / country / date / value）。``client.read(as_of=...)`` と同じ定義
@@ -36,7 +36,7 @@ from psdata.paths import silver_dir
 BUCKET = "public-sector-data"
 RCLONE_REMOTE = "r2ps"
 TABLES = ["observations", "panel", "series", "profile", "vintages", "countries",
-          "fomc_meetings", "fomc_projections", "fomc_dots", "fomc_documents"]
+          "fomc_meetings", "fomc_projections", "fomc_dots", "fomc_documents", "fomc_document_versions"]
 
 
 def _r2_credentials() -> tuple[str, str, str]:

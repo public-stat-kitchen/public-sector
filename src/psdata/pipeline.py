@@ -158,7 +158,7 @@ def build_silver(series: list[Series], sources: dict) -> tuple[pd.DataFrame, pd.
 
 
 #: silver の形の版。列や意味を変えたら上げて、利用側へ先に知らせる
-SCHEMA_VERSION = 5  # 2: series に単位の列 / 3: series に projection_years / 4: countries に name_ja、series に concept・coverage / 5: fomc_* の 4 表
+SCHEMA_VERSION = 6  # 2: series に単位の列 / 3: series に projection_years / 4: countries に name_ja、series に concept・coverage / 5: fomc_* の 4 表 / 6: fomc_documents に status、fomc_document_versions
 
 
 def _git_sha() -> str:

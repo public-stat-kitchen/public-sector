@@ -128,7 +128,8 @@ def test_documents_replace_and_log(monkeypatch, tmp_path):
 def test_silver_follows_contract(monkeypatch, tmp_path):
     _store(monkeypatch, tmp_path)
     counts = fomc.build_silver()
-    assert counts == {"fomc_meetings": 2, "fomc_projections": len(frb.parse_sep(SEP)[0]), "fomc_dots": 3, "fomc_documents": 2}
+    assert counts == {"fomc_meetings": 2, "fomc_projections": len(frb.parse_sep(SEP)[0]), "fomc_dots": 3, "fomc_documents": 2,
+                      "fomc_document_versions": 2}
     spec = contracts.load()["tables"]
     tables = {}
     for name in counts:
@@ -169,3 +170,42 @@ def test_brief_compares_with_previous_projections(monkeypatch, tmp_path):
     s = b["dots_summary"].set_index("horizon")
     assert s.loc["2027", "moves_median"] == 3 and s.loc["2027", "at_or_beyond_median"] == 8
     assert b["dots_summary"].set_index("horizon").loc["2026", "moves_median"] == 0
+
+
+PRELIM = ("December 9, 2026 Chairman Warsh’s Press Conference PRELIMINARY \n \nPage 1 of 2 \n \n"
+          "CHAIRMAN WARSH. Good day. Inflation remains\nelevated. We raised rates today. "
+          "December 9, 2026 Chairman Warsh’s Press Conference PRELIMINARY \n \nPage 2 of 2 \n \n"
+          "Thank you. " + "Filler sentence here. " * 10)
+FINAL = ("December 9, 2026 Chairman Warsh’s Press Conference FINAL \n \nPage 1 of 3 \n \n"
+         "CHAIRMAN WARSH. Good day. Inflation remains elevated. We raised the rate today. "
+         "Thank you. " + "Filler sentence here. " * 10 + "MICHELLE SMITH. First question? Yes, it is.")
+
+
+def test_versions_kept_and_compared(monkeypatch, tmp_path):
+    _store(monkeypatch, tmp_path)
+    day = pd.Timestamp("2026-12-09")
+    fomc.update_documents(pd.DataFrame({"date": [day], "kind": "presconf", "url": "u", "text": [PRELIM]}))
+    fomc.update_documents(pd.DataFrame({"date": [day], "kind": "presconf", "url": "u", "text": [PRELIM]}))  # 同じなら版は増えない
+    fomc.update_documents(pd.DataFrame({"date": [day], "kind": "presconf", "url": "u", "text": [FINAL]}))
+    counts = fomc.build_silver()
+    spec = contracts.load()["tables"]
+    for name in ("fomc_documents", "fomc_document_versions"):
+        df = pd.read_parquet(tmp_path / "silver" / f"{name}.parquet")
+        assert contracts.check_table(name, df, spec[name]) == []
+    assert counts["fomc_document_versions"] == 4  # 声明 2 + 会見 2
+    v = fomc.versions("2026-12-09")
+    assert v[["version", "status"]].values.tolist() == [[1, "preliminary"], [2, "final"]]
+    docs = pd.read_parquet(tmp_path / "silver" / "fomc_documents.parquet")
+    assert docs.set_index("kind").loc["presconf", "status"] == "final"  # 今の版は確定版
+    d = fomc.compare("2026-12-09")
+    assert d.attrs["from_status"] == "preliminary" and d.attrs["to_status"] == "final"
+    # 頁の頭書き・頁番号・PDF の改行は差にならない
+    assert d[["op", "before", "after"]].values.tolist() == [
+        ["changed", "We raised rates today.", "We raised the rate today."],
+        ["added", "", "MICHELLE SMITH."],  # 話し手の名前は 1 行になる
+        ["added", "", "First question?"],
+        ["added", "", "Yes, it is."],
+    ]
+    import pytest
+    with pytest.raises(ValueError):
+        fomc.compare("2026-10-28", kind="statement")  # 版が 1 つだけ
