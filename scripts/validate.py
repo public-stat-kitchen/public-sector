@@ -9,13 +9,16 @@ import sys
 
 import pandas as pd
 
-from psdata import catalog, contracts, pipeline, store
+from psdata import catalog, contracts, pipeline, redact, store
 from psdata.paths import bronze_path, silver_dir
 
 MAX_STALE_DAYS = catalog.MAX_STALE_DAYS
 
 
 def main() -> int:
+    # ログは保存先に残るので、鍵がまぎれても伏せてから書く（psdata.redact）
+    sys.stdout = redact.RedactingStream(sys.stdout)
+    sys.stderr = redact.RedactingStream(sys.stderr)
     sources = catalog.load_sources()
     series = catalog.load_series()
     errors = catalog.validate(series, sources) + catalog.validate_datasets(catalog.load_datasets(), sources)

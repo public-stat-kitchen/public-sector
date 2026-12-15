@@ -10,6 +10,8 @@ import os
 import platform
 import subprocess
 
+from psdata import redact
+
 #: 環境変数名 → キーチェーンのサービス名
 KEYS = {
     "FRED_API_KEY": "psdata-fred-api-key",
@@ -18,6 +20,12 @@ KEYS = {
 
 
 def get(name: str) -> str:
+    value = _get(name)
+    redact.remember(value)  # 読んだ鍵はログに出る前に伏せる（psdata.redact）
+    return value
+
+
+def _get(name: str) -> str:
     value = os.environ.get(name, "").strip()
     if value or platform.system() != "Darwin" or name not in KEYS:
         return value

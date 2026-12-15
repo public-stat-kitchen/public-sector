@@ -78,3 +78,38 @@ def test_http_errors_hide_keys(monkeypatch):
     with pytest.raises(requests.HTTPError) as e:
         _http.get("https://x/", {"api_key": "secret123"}, retries=1)
     assert "secret123" not in str(e.value) and "api_key=***" in str(e.value)
+
+
+def test_redact_known_values_and_scrub(monkeypatch, tmp_path):
+    """名前に頼らず、渡された鍵の値そのものも伏せる。ログのフォルダを洗える。"""
+    import io
+
+    from psdata import redact
+
+    monkeypatch.setenv("FRED_API_KEY", "abcdef0123456789")
+    monkeypatch.setenv("RCLONE_CONFIG_PS_SECRET_ACCESS_KEY", "s3cr3t-value-xyz")
+    assert redact.redact("failed: abcdef0123456789 / s3cr3t-value-xyz") == "failed: *** / ***"
+    buf = io.StringIO()
+    redact.RedactingStream(buf).write("url?api_key=abcdef0123456789&x=1\n")
+    assert buf.getvalue() == "url?api_key=***&x=1\n"
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "fetch.log").write_text("ok\n❌ x — 502 for url: https://h/?api_key=other999&b=2\n", encoding="utf-8")
+    (tmp_path / "clean.log").write_text("ok\n", encoding="utf-8")
+    changed = redact.scrub_dir(tmp_path)
+    assert [p.name for p in changed] == ["fetch.log"]
+    assert "other999" not in (tmp_path / "a" / "fetch.log").read_text(encoding="utf-8")
+
+
+def test_sources_retry_and_never_put_keys_in_urls():
+    """取り直しは既定で有効。鍵は params で渡し、URL の文字に直接書かない。"""
+    import inspect
+    import re
+    from pathlib import Path
+
+    from psdata.sources import _http
+
+    assert inspect.signature(_http.get).parameters["retries"].default >= 2
+    src = Path(_http.__file__).parent
+    bad = [p.name for p in src.glob("*.py")
+           if re.search(r"(?i)(api_key|appid|token)=\{", p.read_text(encoding="utf-8"))]
+    assert bad == []

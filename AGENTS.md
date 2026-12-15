@@ -160,6 +160,8 @@ python3 -m venv .venv-mac && .venv-mac/bin/python3 -m pip install -e '.[dev]'
   `gh workflow run fetch.yml -f full=true`（全系列を全期間）。終わったら `./data_sync.sh pull`、または `client.sql(..., source="r2")` で直接読む
 - 手元へは `./data_sync.sh pull`（rclone remote `r2ps:`）
 - CI の公開ログは成否と件数だけ。詳細は保存先の `logs/`
+- **鍵をログに残さない**: 取得の失敗の文・標準出力・保存先に送るログは `psdata.redact` で伏せる（鍵らしい引数と、渡された鍵の値そのもの）。新しい配信元の鍵は `secrets.get` で読み、`params` で渡す（URL の文字に書かない。テストが落とす）。漏れたときは `gh workflow run fetch.yml -f scrub_stored_logs=true` で保存先の過去のログも洗う
+- 取得は既定で 2 回まで取り直す（`_http.get`。一時的な 5xx・時間切れ）
 
 ## 読み方
 

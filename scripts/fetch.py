@@ -19,10 +19,13 @@ from __future__ import annotations
 import argparse
 import sys
 
-from psdata import catalog, fomc, pipeline
+from psdata import catalog, fomc, pipeline, redact
 
 
 def main() -> int:
+    # ログは保存先に残るので、鍵がまぎれても伏せてから書く（psdata.redact）
+    sys.stdout = redact.RedactingStream(sys.stdout)
+    sys.stderr = redact.RedactingStream(sys.stderr)
     ap = argparse.ArgumentParser()
     ap.add_argument("ids", nargs="*", help="取得する系列 id（省略時は常備の全系列）")
     ap.add_argument("--full", action="store_true", help="定義上の開始日から取り直す")

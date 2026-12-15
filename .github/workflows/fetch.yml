@@ -21,6 +21,10 @@ on:
         description: "取り直す系列 id（空白区切り。空なら常備の全系列。指定した系列は週 1 回・月 1 回の間隔にかかわらず取る）"
         type: string
         default: ""
+      scrub_stored_logs:
+        description: "保存先にある過去のログからも秘密の値を伏せる（鍵が漏れたときに 1 回使う）"
+        type: boolean
+        default: false
 
 concurrency:
   group: fetch
@@ -105,9 +109,24 @@ jobs:
       - name: Prune old raw
         run: rclone delete "$REMOTE/raw" --min-age "${RAW_KEEP_DAYS}d"
 
+      # ログは保存先に残る。鍵がまぎれていても送る前に伏せる（fetch.py でも伏せている。二重の守り）
+      - name: Scrub logs
+        if: always()
+        run: python scripts/scrub_logs.py logs
+
       - name: Push logs to R2
         if: always()
         run: rclone copy logs "$REMOTE/logs/$(date -u +%Y%m%dT%H%M%SZ)-${{ github.run_id }}"
+
+      # 過去のログの洗い直し（手で動かすときだけ）。書き換えたファイルだけを上書きする
+      - name: Scrub stored logs
+        if: inputs.scrub_stored_logs
+        run: |
+          rclone copy "$REMOTE/logs" stored_logs --transfers 8
+          python scripts/scrub_logs.py stored_logs --list scrubbed.txt
+          if [ -s scrubbed.txt ]; then
+            rclone copy stored_logs "$REMOTE/logs" --files-from scrubbed.txt
+          fi
 
       # 公開リポジトリの定期実行は、リポジトリに 60 日間更新がないと自動で止まる。
       # データの書き込み先は R2 でコミットが起きないため、実行のたびに有効化し直す
