@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+import re
 import time
 from pathlib import Path
 from datetime import datetime, timezone
@@ -17,17 +18,32 @@ HTTP_TIMEOUT = 60
 SAVED: list[dict] = []
 
 
+#: 例外の文に URL が入るので、鍵になる引数の値を伏せる（ログは保存先に残る）
+SECRET_PARAMS = ("api_key", "apikey", "appid", "app_id", "key", "token", "access_token")
+_SECRET_RE = re.compile(r"(?i)\b(" + "|".join(SECRET_PARAMS) + r")=[^&\s'\"]+")
+
+
+def redact(text: str) -> str:
+    """``api_key=...`` などの値を ``***`` にする。"""
+    return _SECRET_RE.sub(r"\1=***", text)
+
+
 def get(url: str, params: dict, *, timeout: float = HTTP_TIMEOUT, retries: int = 0) -> requests.Response:
-    """GET して 2xx でなければ例外。``retries`` 回まで、時間切れ・接続失敗・5xx を間隔を空けて取り直す。"""
+    """GET して 2xx でなければ例外。``retries`` 回まで、時間切れ・接続失敗・5xx を間隔を空けて取り直す。
+
+    例外の文からは鍵を伏せる（取得の失敗はログに残り、ログは保存先に置かれるため）。
+    """
     for attempt in range(retries + 1):
         try:
             resp = requests.get(url, params=params, timeout=timeout)
             if resp.status_code < 500 or attempt == retries:
                 resp.raise_for_status()
                 return resp
-        except (requests.Timeout, requests.ConnectionError):
+        except requests.HTTPError as e:
+            raise requests.HTTPError(redact(str(e)), response=e.response) from None
+        except (requests.Timeout, requests.ConnectionError) as e:
             if attempt == retries:
-                raise
+                raise type(e)(redact(str(e))) from None
         time.sleep(10 * (attempt + 1))
     raise AssertionError("unreachable")
 

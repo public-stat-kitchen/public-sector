@@ -55,3 +55,26 @@ def test_raw_is_saved_gzipped_and_unchanged(tmp_path, monkeypatch):
     assert path.name.endswith(".p1.json.gz") and path.parent == tmp_path / "raw" / "wb" / "NY.GDP"
     assert gzip.decompress(path.read_bytes()).decode("utf-8") == body
     assert path.stat().st_size < len(body.encode("utf-8"))
+
+
+def test_http_errors_hide_keys(monkeypatch):
+    """取得の失敗の文はログに残る。鍵（api_key など）の値を伏せる。"""
+    import pytest
+    import requests
+
+    from psdata.sources import _http
+
+    assert _http.redact("url?series_id=X&api_key=abc123&file_type=json") == "url?series_id=X&api_key=***&file_type=json"
+    assert _http.redact("appId=zzz") == "appId=***"
+
+    class Resp:
+        status_code = 502
+
+        def raise_for_status(self):
+            raise requests.HTTPError("502 Server Error: Bad Gateway for url: https://x/?api_key=secret123&a=1")
+
+    monkeypatch.setattr(_http.requests, "get", lambda *a, **k: Resp())
+    monkeypatch.setattr(_http.time, "sleep", lambda s: None)
+    with pytest.raises(requests.HTTPError) as e:
+        _http.get("https://x/", {"api_key": "secret123"}, retries=1)
+    assert "secret123" not in str(e.value) and "api_key=***" in str(e.value)

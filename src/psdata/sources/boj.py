@@ -26,7 +26,7 @@ def parse(body: dict) -> pd.DataFrame:
 def fetch(series: Series, start: str) -> tuple[pd.DataFrame, dict]:
     db, code = series.code.split(".", 1)
     params = {"format": "json", "lang": "jp", "db": db, "code": code, "startDate": pd.Timestamp(start).strftime("%Y%m")}
-    resp = get(API_URL, params)
+    resp = get(API_URL, params, retries=2)
     save_raw("boj", series.code, resp.text, "json")
     df = parse(resp.json())
     return df[df["date"] >= pd.Timestamp(start)].reset_index(drop=True), {"db": db, "code": code}

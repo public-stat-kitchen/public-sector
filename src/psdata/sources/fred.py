@@ -40,10 +40,12 @@ def _clean(df: pd.DataFrame) -> pd.DataFrame:
 def fetch(series: Series, start: str) -> tuple[pd.DataFrame, dict]:
     key = secrets.get("FRED_API_KEY")
     if key:
-        resp = get(API_URL, {"series_id": series.code, "api_key": key, "file_type": "json", "observation_start": start})
+        # FRED は一時的な 502 / 503 を返すことがある（2026-12-15 に DEXJPUS で 502）ので取り直す
+        resp = get(API_URL, {"series_id": series.code, "api_key": key, "file_type": "json", "observation_start": start},
+                   retries=2)
         save_raw("fred", series.code, resp.text, "json")
         return parse_json(resp.json()), {"route": "api", "series_id": series.code}
-    resp = get(CSV_URL, {"id": series.code, "cosd": start})
+    resp = get(CSV_URL, {"id": series.code, "cosd": start}, retries=2)
     save_raw("fred", series.code, resp.text, "csv")
     return parse_csv(resp.text), {"route": "csv", "series_id": series.code}
 
