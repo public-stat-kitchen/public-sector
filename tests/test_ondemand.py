@@ -54,7 +54,7 @@ def test_pull_caches_locally_and_refetches_only_when_old(env, monkeypatch):
 
 
 def test_pull_single_series_and_unknown_source(env):
-    assert list(client.pull("fred.PAYEMS").columns) == ["date", "value"]
+    assert list(client.pull("fred.NOT_IN_CATALOG").columns) == ["date", "value"]
     with pytest.raises(KeyError):
         client.pull("xx.FOO")
 

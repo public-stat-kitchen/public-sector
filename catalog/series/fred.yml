@@ -212,3 +212,268 @@
   used_by:
     - u01
     - u06
+
+- id: fred.PCEPI
+  title_ja: 米 PCE 物価指数（総合）
+  title_en: "Personal Consumption Expenditures: Chain-type Price Index"
+  definition: "米国の個人消費支出（PCE）の物価指数（総合・連鎖方式）。FRB の 2% の物価目標は、この指数の前年比で定義されている"
+  notes:
+    - "指数の水準であって上昇率ではない。前年比は client.extract の yoy_pct で出せる"
+    - "CPI とは対象（医療の雇用主負担などを含む）とウエイトが違い、上昇率は CPI より低く出やすい"
+    - "日付は月の初日（その月の平均物価）"
+    - "取り直しの窓は全期間。基準年の変更や年次改定で過去にさかのぼって値が変わり、一部だけ取り直すと新旧の値が混ざるため"
+  source_url: https://fred.stlouisfed.org/series/PCEPI
+  creator: bea
+  distributor: fred
+  country: USA
+  freq: M
+  unit: "指数（2017=100）"
+  unit_kind: index
+  unit_of: "2017=100"
+  seasonal_adjustment: SA
+  tier: stocked
+  refetch_window: 40Y
+  start: "2006-01-01"
+  used_by:
+    - u06
+
+- id: fred.PCEPILFE
+  title_ja: 米コア PCE 物価指数（食品・エネルギーを除く）
+  title_en: "Personal Consumption Expenditures Excluding Food and Energy (Chain-Type Price Index)"
+  definition: "食品とエネルギーを除いた米国の PCE 物価指数（連鎖方式）。FOMC の経済見通しに載るコア PCE の元の指数で、物価の基調を見る"
+  notes:
+    - "指数の水準であって上昇率ではない。前年比は client.extract の yoy_pct で出せる"
+    - "政策目標の定義は総合（PCEPI）で、コアは基調を読むための補助"
+    - "日付は月の初日（その月の平均物価）"
+    - "取り直しの窓は全期間。基準年の変更や年次改定で過去にさかのぼって値が変わり、一部だけ取り直すと新旧の値が混ざるため"
+  source_url: https://fred.stlouisfed.org/series/PCEPILFE
+  creator: bea
+  distributor: fred
+  country: USA
+  freq: M
+  unit: "指数（2017=100）"
+  unit_kind: index
+  unit_of: "2017=100"
+  seasonal_adjustment: SA
+  tier: stocked
+  refetch_window: 40Y
+  start: "2006-01-01"
+  used_by:
+    - u06
+
+- id: fred.CPILFESL
+  title_ja: 米コア消費者物価指数（食品・エネルギーを除く）
+  title_en: "Consumer Price Index for All Urban Consumers: All Items Less Food and Energy"
+  definition: "食品とエネルギーを除いた米国の消費者物価指数（都市部の全消費者 CPI-U）。1982〜84 年の平均を 100 とする指数"
+  notes:
+    - "指数の水準であって上昇率ではない。前年比は client.extract の yoy_pct で出せる（基準の 2025-10 が無いので、2026-10 の前年比は空になる）"
+    - "季節調整の係数は毎年 2 月に直近 5 年分が見直される（取り直しの窓は 5 年）"
+    - "2025-10 は政府閉鎖で調査が行われず、値が無い（欠けたまま）"
+    - "日付は月の初日（その月の平均物価）"
+  source_url: https://fred.stlouisfed.org/series/CPILFESL
+  creator: bls
+  distributor: fred
+  country: USA
+  freq: M
+  unit: "指数（1982-84=100）"
+  unit_kind: index
+  unit_of: "1982-84=100"
+  seasonal_adjustment: SA
+  tier: stocked
+  refetch_window: 5Y
+  start: "2006-01-01"
+  used_by:
+    - u06
+
+- id: fred.PAYEMS
+  title_ja: 米非農業部門雇用者数
+  title_en: "All Employees, Total Nonfarm"
+  definition: "米国の非農業部門の雇用者数（事業所調査 CES による）。単位は千人。前月からの差が雇用統計の「雇用者数の増減」"
+  notes:
+    - "残高（人数）であって増減ではない。増減は前月との差で出す"
+    - "公表後の 2 か月と、毎年の基準改定で値が変わる"
+    - "失業率（家計調査 CPS）とは別の調査で、月によって動きが食い違うことがある"
+    - "日付は月の初日（その月の 12 日を含む給与期間の調査）"
+    - "取り直しの窓は全期間。基準年の変更や年次改定で過去にさかのぼって値が変わり、一部だけ取り直すと新旧の値が混ざるため"
+  source_url: https://fred.stlouisfed.org/series/PAYEMS
+  creator: bls
+  distributor: fred
+  country: USA
+  freq: M
+  unit: "千人"
+  unit_kind: count
+  scale: 3
+  seasonal_adjustment: SA
+  tier: stocked
+  refetch_window: 40Y
+  start: "2006-01-01"
+  used_by:
+    - u06
+
+- id: fred.CES0500000003
+  title_ja: 米平均時給（民間・全従業員）
+  title_en: "Average Hourly Earnings of All Employees, Total Private"
+  definition: "米国の民間部門の全従業員の平均時給（名目・ドル）。賃金の伸びからサービス物価の圧力を見る"
+  notes:
+    - "この統計は 2006-03 から"
+    - "雇用の構成の変化で動く（低賃金の職が減ると平均が上がる。2020 年に顕著）。構成の影響を除いた賃金は雇用コスト指数（ECIALLCIV）"
+    - "日付は月の初日（その月の 12 日を含む給与期間の調査）"
+    - "取り直しの窓は全期間。基準年の変更や年次改定で過去にさかのぼって値が変わり、一部だけ取り直すと新旧の値が混ざるため"
+  source_url: https://fred.stlouisfed.org/series/CES0500000003
+  creator: bls
+  distributor: fred
+  country: USA
+  freq: M
+  unit: "ドル/時"
+  unit_kind: currency
+  currency: USD
+  price_basis: nominal
+  seasonal_adjustment: SA
+  tier: stocked
+  refetch_window: 40Y
+  start: "2006-01-01"
+  used_by:
+    - u06
+
+- id: fred.ECIALLCIV
+  title_ja: 米雇用コスト指数（報酬総額・全民間人）
+  title_en: "Employment Cost Index: Total Compensation: All Civilian"
+  definition: "米国の雇用コスト指数（賃金と福利厚生の合計・連邦政府を除く民間と州・地方政府の労働者）。2005 年 12 月を 100 とする指数"
+  notes:
+    - "職種と産業の構成を固定して測るので、平均時給のような構成の変化の影響を受けにくい"
+    - "指数の水準であって上昇率ではない。3・6・9・12 月時点の調査"
+    - "日付は四半期の初日"
+    - "取り直しの窓は全期間。基準年の変更や年次改定で過去にさかのぼって値が変わり、一部だけ取り直すと新旧の値が混ざるため"
+  source_url: https://fred.stlouisfed.org/series/ECIALLCIV
+  creator: bls
+  distributor: fred
+  country: USA
+  freq: Q
+  unit: "指数（2005-12=100）"
+  unit_kind: index
+  unit_of: "2005-12=100"
+  seasonal_adjustment: SA
+  tier: stocked
+  refetch_window: 40Y
+  start: "2006-01-01"
+  used_by:
+    - u06
+
+- id: fred.JTSJOL
+  title_ja: 米求人件数（JOLTS・非農業部門）
+  title_en: "Job Openings: Total Nonfarm"
+  definition: "米国の非農業部門の求人件数（JOLTS）。単位は千件。失業者数と比べて労働市場の需給の引き締まりを見る"
+  notes:
+    - "月末の営業日時点で埋まっていない求人の数"
+    - "公表は雇用統計より約 1 か月遅い。翌月の改定と毎年の基準改定で値が変わる"
+    - "日付は月の初日"
+    - "取り直しの窓は全期間。基準年の変更や年次改定で過去にさかのぼって値が変わり、一部だけ取り直すと新旧の値が混ざるため"
+  source_url: https://fred.stlouisfed.org/series/JTSJOL
+  creator: bls
+  distributor: fred
+  country: USA
+  freq: M
+  unit: "千件"
+  unit_kind: count
+  scale: 3
+  seasonal_adjustment: SA
+  tier: stocked
+  refetch_window: 40Y
+  start: "2006-01-01"
+  used_by:
+    - u06
+
+- id: fred.ICSA
+  title_ja: 米新規失業保険申請件数
+  title_en: "Initial Claims"
+  definition: "米国で 1 週間に新たに出された失業保険の申請件数。解雇の増加をいち早く示す"
+  notes:
+    - "週次。日付はその週の最終日（土曜）。公表は翌週の木曜"
+    - "祝日や天候で振れやすい。基調は 4 週平均で見る"
+    - "季節調整の係数は毎年見直される（取り直しの窓は 5 年）"
+  source_url: https://fred.stlouisfed.org/series/ICSA
+  creator: eta
+  distributor: fred
+  country: USA
+  freq: W
+  unit: "件"
+  unit_kind: count
+  seasonal_adjustment: SA
+  tier: stocked
+  refetch_window: 5Y
+  start: "2006-01-01"
+  used_by:
+    - u06
+
+- id: fred.GDPC1
+  title_ja: 米実質 GDP（年率）
+  title_en: "Real Gross Domestic Product"
+  definition: "米国の実質国内総生産（2017 年連鎖価格・季節調整済み年率）。単位は 10 億ドル"
+  notes:
+    - "水準であって成長率ではない。報道の成長率は前期比の年率換算、FOMC の見通しは第 4 四半期の前年同期比"
+    - "速報・改定・確報の 3 回公表され、毎年 9 月に年次改定がある"
+    - "日付は四半期の初日"
+    - "取り直しの窓は全期間。基準年の変更や年次改定で過去にさかのぼって値が変わり、一部だけ取り直すと新旧の値が混ざるため"
+  source_url: https://fred.stlouisfed.org/series/GDPC1
+  creator: bea
+  distributor: fred
+  country: USA
+  freq: Q
+  unit: "十億ドル（2017 年連鎖価格）"
+  unit_kind: currency
+  currency: USD
+  scale: 9
+  price_basis: real
+  seasonal_adjustment: SAAR
+  tier: stocked
+  refetch_window: 40Y
+  start: "2006-01-01"
+  used_by:
+    - u06
+
+- id: fred.PCEC96
+  title_ja: 米実質個人消費支出（年率）
+  title_en: "Real Personal Consumption Expenditures"
+  definition: "米国の実質個人消費支出（2017 年連鎖価格・季節調整済み年率）。単位は 10 億ドル。GDP の約 7 割を占める需要を月次で見る"
+  notes:
+    - "水準であって伸び率ではない"
+    - "FRED の月次の系列は 2007-01 から"
+    - "日付は月の初日"
+    - "取り直しの窓は全期間。基準年の変更や年次改定で過去にさかのぼって値が変わり、一部だけ取り直すと新旧の値が混ざるため"
+  source_url: https://fred.stlouisfed.org/series/PCEC96
+  creator: bea
+  distributor: fred
+  country: USA
+  freq: M
+  unit: "十億ドル（2017 年連鎖価格）"
+  unit_kind: currency
+  currency: USD
+  scale: 9
+  price_basis: real
+  seasonal_adjustment: SAAR
+  tier: stocked
+  refetch_window: 40Y
+  start: "2006-01-01"
+  used_by:
+    - u06
+
+- id: fred.DGS2
+  title_ja: 米 2 年国債利回り（コンスタント・マチュリティ）
+  title_en: "Market Yield on U.S. Treasury Securities at 2-Year Constant Maturity"
+  definition: "米国債 2 年の利回り（コンスタント・マチュリティ）。今後 2 年ほどの政策金利の見方を映しやすい"
+  notes:
+    - "米国の営業日だけ。祝日は行が無い"
+    - "政策金利の予想だけでなく、期間に応じた上乗せ分も含む。10 年（DGS10）との差で利回り曲線の傾きを見る"
+  source_url: https://fred.stlouisfed.org/series/DGS2
+  creator: frb
+  distributor: fred
+  country: USA
+  freq: D
+  unit: "%"
+  unit_kind: percent
+  seasonal_adjustment: NSA
+  tier: stocked
+  refetch_window: 10D
+  start: "2006-01-01"
+  used_by:
+    - u06
