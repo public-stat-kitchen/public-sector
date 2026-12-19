@@ -7,6 +7,15 @@ allowed_licenses:
   attribution: 出典を明記すれば複製・転載・加工してよい
   cc-by-4.0: Creative Commons 表示 4.0。出典を明記すれば商用を含め複製・加工・再配布してよい
   imf-data-terms: IMF の Copyright and Usage（Special Terms for Statistical Data）。出典を明記すれば無料で再利用・公表してよい。商用の再利用と自動の一括ダウンロードは IMF の許可が要る
+  fred-citation-required: FRED の「Copyrighted - Citation required」。作成元と FRED の両方を出典に書けば表示・公開してよい。商用の再配布と、AI・ソフトウェアの開発や学習への利用は不可
+
+# 使うときの注意（ライセンスごと）。client.describe とデータカードに出す。法的な助言ではなく、規約の要点の覚え書き
+license_usage:
+  public-domain: 許可なしで使える。出典（作成元と取得元）の表示を勧める
+  attribution: 出典を書く。加工したときは、加工したことも書く
+  cc-by-4.0: 出典とライセンス名を書き、加工したときはその旨も書く
+  imf-data-terms: 出典を書く。商用で再利用するときは、先に IMF の許可を確かめる
+  fred-citation-required: 図や表ごとに作成元と FRED の両方を出典に書き、著作権表示を消さない。商用で再配布しない。AI・ソフトウェアの開発や学習に使わない。使う前に https://fred.stlouisfed.org/legal/ を読む
 
 # 作成元（基準 1: 公的機関であること）
 creators:
@@ -30,6 +39,11 @@ creators:
     kind: statistical_agency
     license: public-domain
     credit: "U.S. Employment and Training Administration, retrieved from FRED"
+  stlouisfed:
+    name: Federal Reserve Bank of St. Louis
+    kind: central_bank
+    license: fred-citation-required
+    credit: "© Federal Reserve Bank of St. Louis, retrieved from FRED, Federal Reserve Bank of St. Louis"
   boj:
     name: 日本銀行
     kind: central_bank

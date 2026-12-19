@@ -35,6 +35,17 @@ def test_disallowed_license_is_rejected(series, sources):
     assert any("allowed_licenses" in e for e in catalog.validate(series, sources))
 
 
+def test_license_without_usage_note_is_rejected(series, sources):
+    del sources["license_usage"]["fred-citation-required"]
+    assert any("license_usage" in e for e in catalog.validate(series, sources))
+
+
+def test_citation_required_series_credit_both_creator_and_fred(series, sources):
+    t = catalog.series_table(series, sources)
+    t = t[t["license"] == "fred-citation-required"]
+    assert len(t) and t["credit"].str.contains("©").all() and t["credit"].str.contains("retrieved from FRED").all()
+
+
 def test_id_prefix_must_match_distributor(series, sources):
     bad = [replace(series[0], id=f"x{series[0].distributor}.X")]
     assert any("接頭辞" in e for e in catalog.validate(bad, sources))

@@ -66,6 +66,8 @@ def test_export_writes_card_with_credits(env, tmp_path):
     files = client.export(df, str(tmp_path / "out" / "data.xlsx"))
     assert [p.split("/")[-1] for p in files] == ["data.xlsx", "data.card.md", "data.card.json"]
     card = json.loads(open(files[2], encoding="utf-8").read())
+    assert set(card["usage_notes"]) == set(card["licenses"]) and all(card["usage_notes"].values())
+    assert "使うときの注意" in open(files[1], encoding="utf-8").read()
     assert card["query"]["countries"] == ["GTM"] and card["rows"] == len(df)
     assert any("World Bank" in c for c in card["credits"]) and any("Bureau of Labor" in c for c in card["credits"])
     sheets = pd.read_excel(files[0], sheet_name=None)

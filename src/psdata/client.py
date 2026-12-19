@@ -112,7 +112,8 @@ def describe(series_id: str) -> str:
     if r["notes"]:
         lines += ["", "前提:"] + [f"  - {n}" for n in r["notes"].split("\n")]
     lines += _profile_lines(series_id)
-    lines += ["", f"出典: {r['credit']}", f"ライセンス: {r['license']}", f"定義: {r['source_url']}"]
+    lines += ["", f"出典: {r['credit']}", f"ライセンス: {r['license']}",
+              f"使うときの注意: {_catalog.load_sources()['license_usage'][r['license']]}", f"定義: {r['source_url']}"]
     return "\n".join(lines)
 
 
@@ -121,7 +122,8 @@ def _describe_dataset(d: dict) -> str:
     lic = srcs["creators"][d["creator"]]["license"]
     lines = [f"{d['id']}  {d['title_ja']}", f"  {d.get('title_en', '')}", "", d["definition"], "",
              "表: " + " / ".join(d["tables"]), "", "前提:"] + [f"  - {n}" for n in d["notes"]]
-    lines += ["", f"出典: {d['credit']}", f"ライセンス: {lic}", f"定義: {d['source_url']}"]
+    lines += ["", f"出典: {d['credit']}", f"ライセンス: {lic}",
+              f"使うときの注意: {srcs['license_usage'][lic]}", f"定義: {d['source_url']}"]
     return "\n".join(lines)
 
 
