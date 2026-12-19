@@ -477,3 +477,48 @@
   start: "2006-01-01"
   used_by:
     - u06
+
+- id: fred.T5YIE
+  title_ja: 米 5 年ブレークイーブン・インフレ率
+  title_en: "5-Year Breakeven Inflation Rate"
+  definition: "5 年物の米国債と物価連動国債の利回りの差。市場が織り込む今後 5 年間の平均インフレ率の目安"
+  notes:
+    - "予想そのものではない。物価連動債の取引のしにくさや、物価の不確実さへの上乗せ分も含む（2008 年末や 2020-03 の急低下はこの影響が大きい）"
+    - "対象は CPI で、FRB の目標の PCE 物価ではない。CPI の方が高く出やすいので、2% とそのまま比べない"
+    - "米国の営業日だけ。祝日は行が無い"
+  source_url: https://fred.stlouisfed.org/series/T5YIE
+  creator: stlouisfed
+  distributor: fred
+  country: USA
+  freq: D
+  unit: "%"
+  unit_kind: percent
+  seasonal_adjustment: NSA
+  tier: stocked
+  refetch_window: 10D
+  start: "2006-01-01"
+  used_by:
+    - u06
+
+- id: fred.T5YIFR
+  title_ja: 米 5 年先 5 年の期待インフレ率
+  title_en: "5-Year, 5-Year Forward Inflation Expectation Rate"
+  definition: "5 年後から始まる 5 年間について、市場が織り込む平均インフレ率の目安。10 年と 5 年の米国債・物価連動国債の利回りから計算する"
+  notes:
+    - "目先の原油高などの影響を受けにくいので、長い目で見た期待インフレが安定しているかを見るのに使う"
+    - "予想そのものではない。物価連動債の取引のしにくさや、物価の不確実さへの上乗せ分も含む（2008 年末や 2020-03 の急低下はこの影響が大きい）"
+    - "対象は CPI で、FRB の目標の PCE 物価ではない。CPI の方が高く出やすいので、2% とそのまま比べない"
+    - "米国の営業日だけ。祝日は行が無い"
+  source_url: https://fred.stlouisfed.org/series/T5YIFR
+  creator: stlouisfed
+  distributor: fred
+  country: USA
+  freq: D
+  unit: "%"
+  unit_kind: percent
+  seasonal_adjustment: NSA
+  tier: stocked
+  refetch_window: 10D
+  start: "2006-01-01"
+  used_by:
+    - u06

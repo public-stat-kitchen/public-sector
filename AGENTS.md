@@ -8,7 +8,8 @@
 ## 収録基準（すべて満たすものだけ）
 
 1. 公的機関が作成した統計（判断は作成元。配信元ではない）。市場価格は対象外
-2. `catalog/sources.yml` の `allowed_licenses` にあるライセンス
+2. `catalog/sources.yml` の `allowed_licenses` にあるライセンス（使うときの注意は `license_usage`。足すときは両方に書く）
+   - FRED の「Copyrighted - Citation required」は、作成元が公的機関で、作成元自身の規約が再公開を妨げないものだけ。「Pre-approval required」は持たない
 3. `used_by` に利用先 ID（`u01` など）がある。固有名は書かない
 
 ## 構成

@@ -187,6 +187,10 @@ def validate(series: list[Series], sources: dict, concepts: dict | None = None) 
     distributors = sources.get("distributors", {})
     licenses = sources.get("allowed_licenses", {})
 
+    usage = sources.get("license_usage", {})
+    for name in licenses:
+        if not usage.get(name):
+            errors.append(f"ライセンス {name}: 使うときの注意が license_usage に無い")
     for name, c in creators.items():
         if c.get("license") not in licenses:
             errors.append(f"作成元 {name}: ライセンス {c.get('license')!r} が allowed_licenses に無い")

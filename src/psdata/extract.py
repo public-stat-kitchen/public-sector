@@ -30,6 +30,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from psdata.catalog import load_sources
+
 MEASURES_VERSION = 1
 MEASURES = {
     "value": "元の値",
@@ -203,6 +205,7 @@ def card(df: pd.DataFrame, cat: pd.DataFrame, prof: pd.DataFrame | None, query: 
             item["last_observation_date"] = str(pd.Timestamp(q["last_observation_date"]).date())
             item["last_checked_at"] = None if pd.isna(q["last_checked_at"]) else pd.Timestamp(q["last_checked_at"]).isoformat()
         series.append(item)
+    usage = load_sources()["license_usage"]
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "query": query,
@@ -228,6 +231,7 @@ def card(df: pd.DataFrame, cat: pd.DataFrame, prof: pd.DataFrame | None, query: 
         "warnings": list(query.get("warnings") or []),
         "credits": sorted({s["credit"] for s in series}),
         "licenses": sorted({s["license"] for s in series}),
+        "usage_notes": {x: usage[x] for x in sorted({s["license"] for s in series})},
         "how_to_cite": "使うときは credits をそのまま出典として書く（CC BY・出典明記のライセンスは出典の表示が条件）",
     }
 
@@ -249,6 +253,9 @@ def card_markdown(c: dict) -> str:
         *[f"- {x}" for x in c["credits"]],
         "",
         f"ライセンス: {', '.join(c['licenses'])}。{c['how_to_cite']}",
+        "",
+        "使うときの注意:",
+        *[f"- {k}: {v}" for k, v in c["usage_notes"].items()],
         "",
         "## 値の種類",
         "",
