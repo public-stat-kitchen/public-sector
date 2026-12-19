@@ -20,6 +20,16 @@ creators:
     kind: statistical_agency
     license: public-domain
     credit: "U.S. Bureau of Labor Statistics, retrieved from FRED"
+  bea:
+    name: U.S. Bureau of Economic Analysis
+    kind: statistical_agency
+    license: public-domain
+    credit: "U.S. Bureau of Economic Analysis, retrieved from FRED"
+  eta:
+    name: U.S. Employment and Training Administration
+    kind: statistical_agency
+    license: public-domain
+    credit: "U.S. Employment and Training Administration, retrieved from FRED"
   boj:
     name: 日本銀行
     kind: central_bank
